@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TERRACE SLUICE – MONSOON CIRCUIT</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <!-- Top HUD Bar (Visible during Active Gameplay / Pause) -->
+    <header id="hud-bar" class="hud-bar hidden" aria-label="Game Status HUD">
+      <div class="hud-group hud-level">
+        <div class="hud-label">STAGE</div>
+        <div id="hud-level-name" class="hud-value">LVL 1 · THE FIRST TERRACE</div>
+      </div>
+
+      <div class="hud-group hud-lives">
+        <div class="hud-label">LIVES</div>
+        <div id="hud-lives" class="hud-lives-icons" aria-label="Player Lives">♥♥♥</div>
+      </div>
+
+      <div class="hud-group hud-solenoids">
+        <div class="hud-label">SOLENOIDS &amp; PINS</div>
+        <div id="hud-solenoid-progress" class="hud-value">0 / 3 PINS</div>
+        <div class="hud-progress-track">
+          <div id="hud-progress-fill" class="hud-progress-fill"></div>
+        </div>
+      </div>
+
+      <div class="hud-group hud-pulse">
+        <div class="hud-label">PULSE TIMING <span id="hud-pulse-hint" class="hud-sub">[E / CLICK]</span></div>
+        <div class="hud-pulse-meter">
+          <div id="hud-pulse-zone" class="hud-pulse-zone"></div>
+          <div id="hud-pulse-needle" class="hud-pulse-needle"></div>
+        </div>
+        <div id="hud-pulse-status" class="hud-sub-status">MOVE NEAR SOLENOID</div>
+      </div>
+
+      <div class="hud-group hud-activations">
+        <div class="hud-label">ACTIVATIONS</div>
+        <div id="hud-activations" class="hud-value">0 <span class="hud-sub">(REV IN 3)</span></div>
+      </div>
+
+      <div class="hud-group hud-conveyors">
+        <div class="hud-label">CONVEYORS</div>
+        <div id="hud-conveyors" class="hud-value conveyor-badge">NONE</div>
+      </div>
+
+      <div class="hud-group hud-water">
+        <div class="hud-label">WATER LEVEL</div>
+        <div id="hud-water-text" class="hud-value">CALM 12%</div>
+        <div class="hud-water-track">
+          <div id="hud-water-fill" class="hud-water-fill"></div>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-mute-hud" class="hud-icon-btn" title="Toggle Sound">🔊</button>
+        <button id="btn-restart-hud" class="hud-icon-btn" title="Restart Level (R)">↻</button>
+        <button id="btn-pause-hud" class="hud-icon-btn" title="Pause (ESC)">⏸</button>
+      </div>
+    </header>
+
+    <!-- Main 16:9 Responsive Stage -->
+    <main id="stage-frame">
+      <div id="canvas-stage" class="canvas-stage">
+        <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+        <!-- OVERLAY: MAIN MENU -->
+        <section id="screen-main-menu" class="overlay-screen">
+          <div class="menu-card hero-card">
+            <div class="badge-pill">MONSOON CIRCUIT · 5-STAGE PUZZLE PLATFORMER</div>
+            <h1 class="game-title">TERRACE SLUICE</h1>
+            <p class="game-subtitle">MONSOON CIRCUIT</p>
+            <p class="menu-desc">
+              Time rhythmic magnetic pulses to lock terrace solenoids, survive reversing conveyors,
+              and open the floodgates before the monsoon runoff overwhelms the hillside paddies.
+            </p>
+            <div class="menu-buttons">
+              <button id="btn-start-game" class="btn btn-primary">▶ Start Game</button>
+              <button id="btn-continue-game" class="btn btn-accent hidden">⏩ Continue (Level <span id="continue-lvl-num">1</span>)</button>
+              <button id="btn-open-level-select" class="btn btn-secondary">🗺 Level Select</button>
+              <button id="btn-toggle-sound-menu" class="btn btn-ghost">🔊 Sound: ON</button>
+            </div>
+            <div class="controls-legend">
+              <div><kbd>A</kbd><kbd>D</kbd> / <kbd>◀</kbd><kbd>▶</kbd> Move</div>
+              <div><kbd>W</kbd>/<kbd>▲</kbd>/<kbd>Space</kbd> Jump</div>
+              <div><kbd>E</kbd> Interact / Pulse</div>
+              <div><kbd>Mouse Click</kbd> Trigger Pulse</div>
+              <div><kbd>R</kbd> Restart</div>
+              <div><kbd>ESC</kbd> Pause</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- OVERLAY: LEVEL SELECT -->
+        <section id="screen-level-select" class="overlay-screen hidden">
+          <div class="menu-card wide-card">
+            <h2 class="section-title">HILLSIDE TERRACE STAGES</h2>
+            <p class="menu-desc">Select an unlocked sluice stage. Completing a stage unlocks the next terrace.</p>
+            <div id="level-select-grid" class="level-grid"></div>
+            <div class="menu-buttons row-buttons">
+              <button id="btn-reset-progress" class="btn btn-danger-outline">Reset Progress</button>
+              <button id="btn-back-to-menu" class="btn btn-secondary">← Back to Menu</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- OVERLAY: LEVEL INTRODUCTION -->
+        <section id="screen-level-intro" class="overlay-screen hidden">
+          <div class="menu-card intro-card">
+            <div id="intro-badge" class="badge-pill">LEVEL 1 · EASY</div>
+            <h2 id="intro-title" class="section-title">THE FIRST TERRACE</h2>
+            <p id="intro-desc" class="menu-desc"></p>
+            <div class="intro-details">
+              <div class="detail-box">
+                <div class="detail-label">OBJECTIVE</div>
+                <div id="intro-objective" class="detail-text"></div>
+              </div>
+              <div class="detail-box">
+                <div class="detail-label">KEY MECHANICS</div>
+                <ul id="intro-mechanics" class="detail-list"></ul>
+              </div>
+            </div>
+            <div class="menu-buttons row-buttons">
+              <button id="btn-begin-level" class="btn btn-primary">⚡ Begin Stage [Space / Enter]</button>
+              <button id="btn-intro-levels" class="btn btn-secondary">Level Select</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- OVERLAY: PAUSE MENU -->
+        <section id="screen-pause" class="overlay-screen hidden">
+          <div class="menu-card compact-card">
+            <div class="badge-pill">PAUSED</div>
+            <h2 class="section-title">SLUICE HALTED</h2>
+            <p id="pause-level-label" class="menu-desc">Level 1 – The First Terrace</p>
+            <div class="menu-buttons">
+              <button id="btn-resume" class="btn btn-primary">▶ Resume [ESC]</button>
+              <button id="btn-restart-pause" class="btn btn-secondary">↻ Restart Level [R]</button>
+              <button id="btn-levels-pause" class="btn btn-secondary">🗺 Level Select</button>
+              <button id="btn-menu-pause" class="btn btn-ghost">🏠 Main Menu</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- OVERLAY: LEVEL COMPLETED -->
+        <section id="screen-level-completed" class="overlay-screen hidden">
+          <div class="menu-card compact-card">
+            <div class="badge-pill success-pill">SLUICE GATE OPENED</div>
+            <h2 id="complete-title" class="section-title">STAGE COMPLETE!</h2>
+            <div class="stats-grid">
+              <div class="stat-item">
+                <span class="stat-label">TIME</span>
+                <span id="stat-time" class="stat-val">00:00</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">PULSES</span>
+                <span id="stat-pulses" class="stat-val">0</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">LIVES LEFT</span>
+                <span id="stat-lives" class="stat-val">3</span>
+              </div>
+            </div>
+            <div class="menu-buttons">
+              <button id="btn-next-level" class="btn btn-primary">Next Terrace → [Space]</button>
+              <button id="btn-replay-level" class="btn btn-secondary">↻ Replay Stage</button>
+              <button id="btn-complete-levels" class="btn btn-ghost">🗺 Level Select</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- OVERLAY: LEVEL TRANSITION -->
+        <section id="screen-transition" class="overlay-screen transition-screen hidden">
+          <div class="transition-banner">
+            <div class="transition-kicker">CHANNELING MONSOON FLOW...</div>
+            <h2 id="transition-title" class="transition-title">APPROACHING NEXT TERRACE</h2>
+            <div class="transition-bar"><div id="transition-bar-fill" class="transition-bar-fill"></div></div>
+          </div>
+        </section>
+
+        <!-- OVERLAY: GAME OVER -->
+        <section id="screen-game-over" class="overlay-screen hidden">
+          <div class="menu-card compact-card danger-card">
+            <div class="badge-pill danger-pill">MONSOON OVERFLOW</div>
+            <h2 class="section-title">SLUICE BREACHED</h2>
+            <p id="gameover-reason" class="menu-desc">You ran out of lives in the floodwaters.</p>
+            <div class="menu-buttons">
+              <button id="btn-retry-gameover" class="btn btn-primary">↻ Instant Restart [R]</button>
+              <button id="btn-levels-gameover" class="btn btn-secondary">🗺 Level Select</button>
+              <button id="btn-menu-gameover" class="btn btn-ghost">🏠 Main Menu</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- OVERLAY: FINAL VICTORY -->
+        <section id="screen-final-victory" class="overlay-screen hidden">
+          <div class="menu-card victory-card">
+            <div class="badge-pill success-pill">ALL 5 TERRACES STABILIZED</div>
+            <h2 class="section-title">GRAND MONSOON MASTERED!</h2>
+            <p class="menu-desc">
+              You unlocked the Master Sluice Gate and channeled the monsoon runoff safely across all five hillside rice terraces!
+            </p>
+            <div class="stats-grid">
+              <div class="stat-item">
+                <span class="stat-label">FINAL TIME</span>
+                <span id="victory-time" class="stat-val">00:00</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">FINAL PULSES</span>
+                <span id="victory-pulses" class="stat-val">0</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">STAGES CLEARED</span>
+                <span class="stat-val">5 / 5</span>
+              </div>
+            </div>
+            <div class="menu-buttons row-buttons">
+              <button id="btn-play-again" class="btn btn-primary">▶ Play From Level 1</button>
+              <button id="btn-victory-levels" class="btn btn-secondary">🗺 Level Select</button>
+              <button id="btn-victory-menu" class="btn btn-ghost">🏠 Main Menu</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- On-screen Touch / Quick Controls Hint Footer -->
+      <div id="controls-strip" class="controls-strip hidden">
+        <span><kbd>A</kbd>/<kbd>D</kbd> or <kbd>◀</kbd>/<kbd>▶</kbd> Move</span>
+        <span><kbd>W</kbd>/<kbd>▲</kbd>/<kbd>Space</kbd> Jump</span>
+        <span><kbd>E</kbd> Interact / Pulse</span>
+        <span><kbd>Click</kbd> Magnetic Pulse</span>
+        <span><kbd>R</kbd> Restart</span>
+        <span><kbd>ESC</kbd> Pause</span>
+      </div>
+    </main>
+  </div>
+
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/levels.js"></script>
+  <script defer src="js/renderer.js"></script>
+  <script defer src="js/engine.js"></script>
+  <script defer src="js/main.js"></script>
+</body>
+</html>
